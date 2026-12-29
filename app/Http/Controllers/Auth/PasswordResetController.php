@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PasswordResetRequest;
+use App\Services\Auth\SessionInvalidator;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -30,6 +31,7 @@ class PasswordResetController extends Controller
                 $user->save();
 
                 event(new PasswordReset($user));
+                (new SessionInvalidator())->invalidate($user);
             }
         );
 
