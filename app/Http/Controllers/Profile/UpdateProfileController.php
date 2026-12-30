@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Profile;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Profile\UpdateProfileRequest;
 use App\Notifications\EmailChangeRequestedNotification;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Redirect;
 
@@ -31,7 +32,8 @@ class UpdateProfileController extends Controller
                     $this->validate($request, ['unique:users,email']);
                     activity()->by($user)->log('mail.change-email');
                     // Tell the current address, so a change the owner did not request does not go unnoticed.
-                    $user->notify(new EmailChangeRequestedNotification($email));
+                    // Addressed explicitly: a queued notification to the user would go to whatever address is stored when it is sent.
+                    Notification::route('mail', $user->email)->notify(new EmailChangeRequestedNotification($email));
                     $user->changeMail($email);
 
                     return Redirect::route('settings.profile')->with('message', 'emailVerify');

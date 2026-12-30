@@ -35,7 +35,7 @@ class UpdateEmailTest extends TestCase
         $response->assertSessionHasNoErrors();
         Notification::assertSentTimes(UpdateEmailNotification::class, 1);
         // The current address is told about the request and stays in place until the new one is confirmed.
-        Notification::assertSentTo($user, EmailChangeRequestedNotification::class);
+        Notification::assertSentOnDemand(EmailChangeRequestedNotification::class, fn ($notification, $channels, $notifiable) => $notifiable->routes['mail'] === $oldMail);
         $this->assertEquals($oldMail, $user->fresh()->email);
     }
 
