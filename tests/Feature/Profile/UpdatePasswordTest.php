@@ -73,3 +73,13 @@ test('a pending email change does not survive a password change', function () {
     $this->get(URL::signedRoute('settings.update-profile.email.update', ['id' => $user->hashid, 'newEmail' => sha1('new@example.org')]));
     expect($user->fresh()->email)->not->toBe('new@example.org');
 });
+
+test('a TOTP secret that was shown but not confirmed does not survive a password change', function () {
+    Http::fake(['*' => Http::response(null, 204)]);
+    $user = User::factory()->create();
+    Cache::put('user-' . $user->id . '-two-factor-user-cache', 'SECRETSECRET');
+
+    (new SessionInvalidator())->invalidate($user);
+
+    expect(Cache::get('user-' . $user->id . '-two-factor-user-cache'))->toBeNull();
+});

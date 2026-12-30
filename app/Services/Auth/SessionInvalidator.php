@@ -21,6 +21,8 @@ class SessionInvalidator
     {
         // A requested email change that is not confirmed yet must not outlive the old credentials.
         Cache::forget('user:' . $user->hashid . ':newEmail');
+        // Same for a TOTP secret that was shown but not confirmed yet.
+        Cache::forget('user-' . $user->id . '-two-factor-user-cache');
 
         if (config('session.driver') === 'database') {
             DB::connection(config('session.connection'))

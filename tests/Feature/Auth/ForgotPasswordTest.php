@@ -24,3 +24,14 @@ test('forgot password answers the same for known and unknown addresses', functio
     Notification::assertSentToTimes($user, PasswordResetQueuedNotification::class, 1);
     Notification::assertCount(1);
 });
+
+test('password reset answers the same for an unknown address and a wrong token', function () {
+    $user = User::factory()->create();
+    $payload = ['token' => 'not-a-token', 'password' => 'Another-pw-2x', 'password_confirmation' => 'Another-pw-2x'];
+
+    $known = $this->from('/auth/password-reset')->post(route('auth.password-reset.store'), $payload + ['email' => $user->email]);
+    $unknown = $this->from('/auth/password-reset')->post(route('auth.password-reset.store'), $payload + ['email' => 'nobody@example.org']);
+
+    $known->assertSessionHasErrors(['email' => __('passwords.token')]);
+    $unknown->assertSessionHasErrors(['email' => __('passwords.token')]);
+});

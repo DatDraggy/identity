@@ -35,6 +35,11 @@ class PasswordResetController extends Controller
             }
         );
 
+        if ($status === Password::INVALID_USER) {
+            // Do not tell whether the address has an account.
+            $status = Password::INVALID_TOKEN;
+        }
+
         return $status === Password::PASSWORD_RESET
             ? redirect()->route('auth.login.view')->with('status', __($status))
             : back()->withErrors(['email' => [__($status)]]);
