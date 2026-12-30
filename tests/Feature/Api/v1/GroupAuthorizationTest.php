@@ -102,3 +102,34 @@ test('group admin can remove a member with the groups.delete scope', function ()
 
     deleteJson(route('api.v1.groups.users.destroy', ['group' => $group, 'user' => $member]))->assertNoContent();
 });
+
+test('repeating a removal with the groups.delete scope stays a no-op', function () {
+    $group = Group::factory()->create();
+    $user = Sanctum::actingAs(User::factory()->create(), ['groups.read', 'groups.delete']);
+    $stranger = User::factory()->create();
+    $group->users()->sync([$user->id => ['level' => GroupUserLevel::Admin]]);
+
+    deleteJson(route('api.v1.groups.users.destroy', ['group' => $group, 'user' => $stranger]))->assertNoContent();
+});
+
+test('an outsider gets the same answer for owner, member and non-member', function () {
+    $group = Group::factory()->create();
+    Sanctum::actingAs(User::factory()->create(), ['groups.read', 'groups.update']);
+    $owner = User::factory()->create();
+    $member = User::factory()->create();
+    $stranger = User::factory()->create();
+    $group->users()->sync([
+        $owner->id => ['level' => GroupUserLevel::Owner],
+        $member->id => ['level' => GroupUserLevel::Member],
+    ]);
+
+    $answers = collect([$owner, $member, $stranger])->map(function ($target) use ($group) {
+        $response = deleteJson(route('api.v1.groups.users.destroy', ['group' => $group, 'user' => $target]));
+        $response->assertForbidden();
+
+        return $response->json('message');
+    });
+
+    expect($answers->unique())->toHaveCount(1);
+    expect($group->users()->count())->toBe(2);
+});

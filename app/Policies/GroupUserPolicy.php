@@ -56,16 +56,17 @@ class GroupUserPolicy
 
     public function delete(User $user, GroupUser $groupUser): Response
     {
+        // openapi.yml documents groups.delete for removing a member, the code always asked for groups.update. Take both.
+        $hasScope = $user->scopeCheck('groups.update') || $user->scopeCheck('groups.delete');
+        if (! $hasScope || ! $this->managesGroup($user, $groupUser)) {
+            return Response::deny('Insufficient permissions, you cannot delete users.');
+        }
+        // Only said to callers who manage the group.
         if ($groupUser->level === GroupUserLevel::Owner) {
             return Response::deny('Owners cannot be removed from group.');
         }
-        // openapi.yml documents groups.delete for removing a member, the code always asked for groups.update. Take both.
-        $hasScope = $user->scopeCheck('groups.update') || $user->scopeCheck('groups.delete');
-        if ($hasScope && $this->managesGroup($user, $groupUser)) {
-            return Response::allow();
-        }
 
-        return Response::deny('Insufficient permissions, you cannot delete users.');
+        return Response::allow();
     }
 
     /**

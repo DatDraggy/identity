@@ -73,11 +73,13 @@ class GroupUserController extends Controller
 
     public function destroy(Group $group, User $user, Request $request)
     {
+        // Whether the caller may remove members is decided first and does not depend on the target,
+        // so the answer tells nothing about who is in the group.
+        $this->authorize('removeMembers', $group);
+
         $target = $group->users()->find($user->id)?->pivot;
         if ($target === null) {
-            // Not a member (any more): nothing to remove. Stays a 204 for callers that may manage the group.
-            $this->authorize('update', $group);
-
+            // Not a member (any more): nothing to remove.
             return response(null, 204);
         }
         // Authorize against the membership that is removed, so that owners stay protected.
