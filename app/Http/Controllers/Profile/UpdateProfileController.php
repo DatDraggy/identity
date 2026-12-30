@@ -13,23 +13,26 @@ class UpdateProfileController extends Controller
     public function __invoke(UpdateProfileRequest $request)
     {
         $user = $request->user();
+        // Use what was validated. get() prefers the query string, the validator the body.
+        $name = $request->validated('name');
+        $email = $request->validated('email');
 
-        if ($user->name !== $request->get('name')) {
+        if ($user->name !== $name) {
             activity()->by($user)->log('name.change');
-            $user->update(['name' => $request->get('name')]);
+            $user->update(['name' => $name]);
         }
 
-        if ($user->email !== $request->get('email')) {
+        if ($user->email !== $email) {
 
             $done = RateLimiter::attempt(
                 'emailVerify:' . $user->id,
                 5,
-                function () use ($user, $request) {
+                function () use ($user, $request, $email) {
                     $this->validate($request, ['unique:users,email']);
                     activity()->by($user)->log('mail.change-email');
                     // Tell the current address, so a change the owner did not request does not go unnoticed.
-                    $user->notify(new EmailChangeRequestedNotification($request->get('email')));
-                    $user->changeMail($request->get('email'));
+                    $user->notify(new EmailChangeRequestedNotification($email));
+                    $user->changeMail($email);
 
                     return Redirect::route('settings.profile')->with('message', 'emailVerify');
                 },

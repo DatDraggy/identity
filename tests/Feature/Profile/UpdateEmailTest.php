@@ -75,6 +75,22 @@ class UpdateEmailTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    public function test_email_in_query_string_does_not_skip_the_password()
+    {
+        Notification::fake();
+        $user = $this->makeAuthSession();
+        $oldMail = $user->email;
+
+        $this->postJson(route('settings.update-profile.update', ['email' => 'query@example.org']), [
+            'name' => 'validname',
+            'email' => $oldMail,
+        ]);
+
+        Notification::assertNothingSent();
+        $this->assertNull(Cache::get('user:' . $user->hashid . ':newEmail'));
+        $this->assertEquals($oldMail, $user->fresh()->email);
+    }
+
     public function test_leftover_password_is_ignored_when_email_is_unchanged()
     {
         $user = $this->makeAuthSession();
