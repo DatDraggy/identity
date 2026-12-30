@@ -3,6 +3,7 @@
 use App\Enums\GroupTypeEnum;
 use App\Enums\GroupUserLevel;
 use App\Models\Group;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -113,3 +114,23 @@ test('group admin can add members with the write scope', function (string $scope
 
     expect($group->users()->find($invited->id))->not->toBeNull();
 })->with(['groups.update', 'groups.write']);
+
+test('an admin cannot create groups through a token without a groups scope', function () {
+    Role::findOrCreate('superadmin');
+    $user = User::factory()->create();
+    $user->assignRole('superadmin');
+
+    $this->withHeaders(fakeHydraToken($user, 'openid'))
+        ->postJson(route('api.v1.groups.store'), ['type' => 'none', 'name' => 'Testgroup'])
+        ->assertForbidden();
+});
+
+test('an admin can create groups through a token with the groups.write scope', function () {
+    Role::findOrCreate('superadmin');
+    $user = User::factory()->create();
+    $user->assignRole('superadmin');
+
+    $this->withHeaders(fakeHydraToken($user, 'openid groups.write'))
+        ->postJson(route('api.v1.groups.store'), ['type' => 'none', 'name' => 'Testgroup'])
+        ->assertSuccessful();
+});

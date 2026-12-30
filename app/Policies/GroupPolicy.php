@@ -76,7 +76,12 @@ class GroupPolicy
 
     public function create(User $user): bool
     {
-        return $user->can('admin.groups.create');
+        if (! $user->can('admin.groups.create')) {
+            return false;
+        }
+
+        // openapi.yml documents groups.create, which Hydra does not offer. A token that may change groups may create them.
+        return Auth::guard('admin')->check() || $user->scopeCheck('groups.create') || $user->scopeCheck('groups.update');
     }
 
     public function update(User $user, Group $group): bool
