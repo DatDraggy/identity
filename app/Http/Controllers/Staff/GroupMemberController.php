@@ -113,6 +113,8 @@ class GroupMemberController extends Controller
             'level' => ['required', new Enum(GroupUserLevel::class)],
         ]);
 
+        // Caller first, so the answer does not tell who is in the group.
+        $this->authorize('update', $group);
         // Membership that is changed. The policy derives the rights from the acting user's own level.
         $pivot = $group->users()->findOrFail($member->id)->pivot;
         $this->authorize('update', [$pivot, GroupUserLevel::from($data['level'])]);
@@ -132,6 +134,8 @@ class GroupMemberController extends Controller
             throw ValidationException::withMessages(['You cannot remove yourself.']);
         }
 
+        // Caller first, so the answer does not tell who is in the group.
+        $this->authorize('removeMembers', $group);
         // Membership that is removed. The policy derives the rights from the acting user's own level.
         $pivot = $group->users()->findOrFail($member->id)->pivot;
         $this->authorize('delete', $pivot);

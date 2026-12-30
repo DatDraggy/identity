@@ -97,3 +97,13 @@ test('member list of a non department group is only visible to its members', fun
 
     getJson(route('staff.groups.members.index', $this->systemGroup))->assertForbidden();
 });
+
+test('a staff member without a role gets the same answer for members and non members', function () {
+    $this->actingAs($this->staffer, 'staff');
+
+    foreach ([$this->member, $this->outsider] as $target) {
+        patchJson(route('staff.groups.members.update', ['group' => $this->department, 'member' => $target]),
+            ['level' => GroupUserLevel::Member->value])->assertForbidden();
+        deleteJson(route('staff.groups.members.destroy', ['group' => $this->department, 'member' => $target]))->assertForbidden();
+    }
+});
